@@ -255,6 +255,36 @@ function injectTestDb(testDb) {
 }
 
 /**
+ * Create and inject a fresh test app with test database, handling jest.resetModules() properly
+ */
+function createTestAppWithDb(testDbObject) {
+  // Step 1: Create an injection before any modules are loaded
+  const injection = { testDb: testDbObject };
+  
+  // Step 2: Require db and inject immediately
+  delete require.cache[require.resolve('../db')];
+  const dbModule = require('../db');
+  const originalDb = dbModule.db;
+  dbModule.db = testDbObject;
+  dbModule.prepare = testDbObject.prepare;
+  dbModule.exec = testDbObject.exec;
+  
+  // Step 3: Require server (which will use the injected db)
+  delete require.cache[require.resolve('../server')];
+  const app = require('../server');
+  
+  // Return app and cleanup function
+  return {
+    app,
+    cleanup: () => {
+      dbModule.db = originalDb;
+      delete dbModule.prepare;
+      delete dbModule.exec;
+    }
+  };
+}
+
+/**
  * Create a fresh Express app with a given test DB injected.
  * Jest module cache is cleared between test files via --runInBand + resetModules
  * in each test file's beforeAll.
@@ -274,4 +304,4 @@ function createTestApp(testDbInstance) {
   return { app, cleanup };
 }
 
-module.exports = { buildTestDb, injectTestDb, createTestApp };
+module.exports = { buildTestDb, injectTestDb, mockDb: injectTestDb, createTestApp, createTestAppWithDb };

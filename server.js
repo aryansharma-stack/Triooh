@@ -1,10 +1,21 @@
-import express from 'express';
-import cors from 'cors';
-import cookieParser from 'cookie-parser';
-import multer from 'multer';
-import jwt from 'jsonwebtoken';
-import db from './db.js';
-import bcrypt from 'bcrypt';
+const express = require('express');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const multer = require('multer');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+const dbModule = require('./db');
+
+// Create a dynamic db proxy that works with test injection
+const db = new Proxy({}, {
+  get(target, prop) {
+    // Always get the current db from the module
+    const currentDb = dbModule.db && typeof dbModule.db === 'object' && 'prepare' in dbModule.db 
+      ? dbModule.db 
+      : dbModule;
+    return currentDb[prop];
+  }
+});
 
 const app = express();
 const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-key-for-dev';
@@ -225,11 +236,16 @@ app.delete('/api/images/:id', auth, async (req, res) => {
   res.json({ success: true, message: 'Deleted' });
 });
 
-initDb()
-  .then(() => {
-    app.listen(PORT, () => console.log(`Backend running on port ${PORT} (MySQL: ${process.env.DB_NAME})`));
-  })
-  .catch((err) => {
-    console.error('Failed to connect to database:', err.message);
-    process.exit(1);
-  });
+// Export app for tests, only start server if not being required
+if (require.main === module) {
+  initDb()
+    .then(() => {
+      app.listen(PORT, () => console.log(`Backend running on port ${PORT} (MySQL: ${process.env.DB_NAME})`));
+    })
+    .catch((err) => {
+      console.error('Failed to connect to database:', err.message);
+      process.exit(1);
+    });
+}
+
+module.exports = app;

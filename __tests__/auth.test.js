@@ -8,24 +8,22 @@
 process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
-const { buildTestDb, mockDb } = require('./testHelper');
+const { buildTestDb, createTestAppWithDb } = require('./testHelper');
 
 let app;
-let restore;
+let cleanup;
 let testDb;
 
 beforeAll(() => {
   testDb = buildTestDb();
-  restore = mockDb(testDb.db);
-  // Load app after mocking db
-  jest.resetModules();
-  // Re-require with fresh module cache after mock is in place
-  app = require('../server');
+  const result = createTestAppWithDb(testDb.db);
+  app = result.app;
+  cleanup = result.cleanup;
 });
 
 afterAll(() => {
-  restore();
-  if (testDb.db && testDb.db.open) testDb.db.close();
+  cleanup();
+  if (testDb.db && testDb.db.close) testDb.db.close();
 });
 
 // ─── Login ────────────────────────────────────────────────────────────────────

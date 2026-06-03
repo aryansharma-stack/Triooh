@@ -8,21 +8,21 @@
 process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
-const { buildTestDb, mockDb } = require('./testHelper');
+const { buildTestDb, createTestAppWithDb } = require('./testHelper');
 
 let app;
-let restore;
+let cleanup;
 let ctx;
 
 beforeAll(() => {
   ctx = buildTestDb();
-  restore = mockDb(ctx.db);
-  jest.resetModules();
-  app = require('../server');
+  const result = createTestAppWithDb(ctx.db);
+  app = result.app;
+  cleanup = result.cleanup;
 });
 
 afterAll(() => {
-  restore();
+  cleanup();
   if (ctx.db && ctx.db.open) ctx.db.close();
 });
 

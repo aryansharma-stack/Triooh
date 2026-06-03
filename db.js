@@ -1,5 +1,5 @@
-import 'dotenv/config';
-import mysql from 'mysql2/promise';
+require('dotenv/config');
+const mysql = require('mysql2/promise');
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
@@ -38,4 +38,7 @@ async function exec(sql) {
   }
 }
 
-export default { prepare, exec, pool };
+// Export with both direct and db property for compatibility
+const db = { prepare, exec, pool };
+module.exports = db;
+module.exports.db = db;
